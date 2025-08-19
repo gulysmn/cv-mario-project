@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Infinite Mario - JavaScript Test</title>
+    <script type="text/javascript" src="https://ajax.googleapis.com/ajax/libs/jquery/1.4.2/jquery.min.js"></script>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: #000;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        #canvas {
+            display: block;
+            max-width: 100vw;
+            max-height: 100vh;
+            object-fit: contain;
+        }
+
+        .test-buttons {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .test-button {
+            padding: 12px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            color: white;
+            transition: all 0.3s ease;
+        }
+
+        .test-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+
+        .controls-info {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            color: white;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            backdrop-filter: blur(5px);
+            max-width: 300px;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="canvas" width="800" height="600">
+        <p>Your browser does not support the canvas element.</p>
+    </canvas>
+
+    <!-- Level Test Buttons -->
+    <div class="test-buttons">
+        <button onclick="testLevelComplete(0)" class="test-button" style="background: #4CAF50;">
+            Level 1 Tamamla
+        </button>
+        <button onclick="testLevelComplete(1)" class="test-button" style="background: #2196F3;">
+            Level 2 Tamamla
+        </button>
+        <button onclick="testLevelComplete(2)" class="test-button" style="background: #FF9800;">
+            Level 3 Tamamla
+        </button>
+        <button onclick="testLevelComplete(3)" class="test-button" style="background: #9C27B0;">
+            Level 4 Tamamla
+        </button>
+        <button onclick="testLevelComplete(4)" class="test-button" style="background: #F44336;">
+            Level 5 Tamamla
+        </button>
+    </div>
+
+    <!-- Enjine Includes -->
+    <script src="mariohtml5/Enjine/core.js"></script>
+    <script src="mariohtml5/Enjine/drawable.js"></script>
+    <script src="mariohtml5/Enjine/gameCanvas.js"></script>
+    <script src="mariohtml5/Enjine/keyboardInput.js"></script>
+    <script src="mariohtml5/Enjine/resources.js"></script>
+    <script src="mariohtml5/Enjine/state.js"></script>
+    <script src="mariohtml5/Enjine/gameTimer.js"></script>
+    <script src="mariohtml5/Enjine/camera.js"></script>
+    <script src="mariohtml5/Enjine/drawableManager.js"></script>
+    <script src="mariohtml5/Enjine/sprite.js"></script>
+    <script src="mariohtml5/Enjine/spriteFont.js"></script>
+    <script src="mariohtml5/Enjine/frameSprite.js"></script>
+    <script src="mariohtml5/Enjine/animatedSprite.js"></script>
+    <script src="mariohtml5/Enjine/collideable.js"></script>
+    <script src="mariohtml5/Enjine/application.js"></script>
+
+    <!-- Actual game code -->
+    <script src="mariohtml5/code/setup.js"></script>
+    <script src="mariohtml5/code/spriteCuts.js"></script>
+    <script src="mariohtml5/code/level.js"></script>
+    <script src="mariohtml5/code/backgroundGenerator.js"></script>
+    <script src="mariohtml5/code/backgroundRenderer.js"></script>
+    <script src="mariohtml5/code/improvedNoise.js"></script>
+    <script src="mariohtml5/code/notchSprite.js"></script>
+    <script src="mariohtml5/code/character.js"></script>
+    <script src="mariohtml5/code/levelRenderer.js"></script>
+    <script src="mariohtml5/code/levelGenerator.js"></script>
+    <script src="mariohtml5/code/spriteTemplate.js"></script>
+    <script src="mariohtml5/code/enemy.js"></script>
+    <script src="mariohtml5/code/fireball.js"></script>
+    <script src="mariohtml5/code/sparkle.js"></script>
+    <script src="mariohtml5/code/coinAnim.js"></script>
+    <script src="mariohtml5/code/mushroom.js"></script>
+    <script src="mariohtml5/code/particle.js"></script>
+    <script src="mariohtml5/code/fireFlower.js"></script>
+    <script src="mariohtml5/code/bulletBill.js"></script>
+    <script src="mariohtml5/code/flowerEnemy.js"></script>
+    <script src="mariohtml5/code/shell.js"></script>
+
+    <script src="mariohtml5/code/titleState.js"></script>
+    <script src="mariohtml5/code/loadingState.js"></script>
+    <script src="mariohtml5/code/loseState.js"></script>
+    <script src="mariohtml5/code/winState.js"></script>
+    <script src="mariohtml5/code/mapState.js"></script>
+    <script src="mariohtml5/code/levelState.js"></script>
+
+    <script src="mariohtml5/code/music.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Canvas boyutunu ayarla
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            // Oyunu başlat
+            new Enjine.Application().Initialize(new Mario.LoadingState(), 400, 300);
+
+            // CV kontrolleri ekle
+            document.addEventListener('keydown', function (event) {
+                if (event.key >= '1' && event.key <= '5') {
+                    const sections = [
+                        'Kişisel Bilgiler',
+                        'Eğitim',
+                        'Deneyim',
+                        'Yetenekler',
+                        'Projeler & Sertifikalar'
+                    ];
+                    const sectionIndex = parseInt(event.key) - 1;
+                    alert('CV Bölümü: ' + sections[sectionIndex]);
+                }
+            });
+        });
+
+        // Level tamamlama test fonksiyonu
+        function testLevelComplete(levelIndex) {
+            // Parent window'a mesaj gönder
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({
+                    type: 'levelCompleted',
+                    levelIndex: levelIndex
+                }, '*');
+            }
+
+            // Local test için alert
+            const sections = [
+                'Kişisel Bilgiler',
+                'Eğitim',
+                'Deneyim',
+                'Yetenekler',
+                'Projeler & Sertifikalar'
+            ];
+            alert(`Level ${levelIndex + 1} tamamlandı! CV Bölümü: ${sections[levelIndex]}`);
+        }
+    </script>
+
+    <div class="controls-info">
+        <p><strong>Mario Kontrolleri:</strong></p>
+        <p>⬅️➡️ Hareket | ⬆️ Zıplama | ⬇️ Çömelme</p>
+        <p><strong>CV Kontrolleri:</strong></p>
+        <p>1-5 tuşları CV bölümlerini gösterir</p>
+        <p><strong>Test:</strong></p>
+        <p>Sağ üstteki butonlarla level'ları test edebilirsin</p>
+    </div>
+</body>
+
+</html>
