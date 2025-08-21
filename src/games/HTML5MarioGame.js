@@ -5,6 +5,10 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
     const [showFullCV, setShowFullCV] = useState(false);
     const [showLevelCV, setShowLevelCV] = useState(false);
     const [currentLevelCV, setCurrentLevelCV] = useState(null);
+    const [showJobApplication, setShowJobApplication] = useState(false);
+    const [marioReaction, setMarioReaction] = useState(null); // 'happy' veya 'sad'
+    const [marioAnimation, setMarioAnimation] = useState(null); // 'jumping' veya 'crying'
+    const [cvPiecesUnlocked, setCvPiecesUnlocked] = useState(0); // Açılan CV parça sayısı
 
     const cvSections = [
         'Kişisel Bilgiler',
@@ -26,8 +30,13 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
                     setCompletedLevels(prev => {
                         const newLevels = [...prev, nextLevelIndex];
                         console.log('New completed levels:', newLevels); // Debug için
+
+                        // CV parçalarını aç
+                        setCvPiecesUnlocked(newLevels.length);
+
                         return newLevels;
                     });
+
                     showLevelCompletionCV(nextLevelIndex);
                 }
             }
@@ -50,10 +59,32 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
 
     const closeFullCV = () => {
         setShowFullCV(false);
+        // CV'den çıktıktan sonra iş başvurusu modalını göster
+        setTimeout(() => {
+            setShowJobApplication(true);
+        }, 500);
     };
 
     const closeLevelCV = () => {
         setShowLevelCV(false);
+    };
+
+    const handleJobApplicationResponse = (accepted) => {
+        setMarioReaction(accepted ? 'happy' : 'sad');
+        setMarioAnimation(accepted ? 'jumping' : 'crying');
+
+        // 3 saniye sonra reaksiyonu temizle ve modalı kapat
+        setTimeout(() => {
+            setMarioReaction(null);
+            setMarioAnimation(null);
+            setShowJobApplication(false);
+        }, 3000);
+    };
+
+    const closeJobApplication = () => {
+        setShowJobApplication(false);
+        setMarioReaction(null);
+        setMarioAnimation(null);
     };
 
     const generatePDF = () => {
@@ -496,6 +527,8 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
                 closeFullCV();
             } else if (showLevelCV) {
                 closeLevelCV();
+            } else if (showJobApplication) {
+                closeJobApplication();
             }
         } else if (e.key >= '1' && e.key <= '5') {
             const sectionIndex = parseInt(e.key) - 1;
@@ -504,12 +537,16 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
                 setShowLevelCV(true);
             }
         } else if (e.key === 'c' || e.key === 'C') {
-            // Sadece tüm level'lar tamamlandığında tam CV'yi göster
-            if (completedLevels.length === 5) {
+            // Debug için console.log ekleyelim
+            console.log('C tuşuna basıldı! cvPiecesUnlocked:', cvPiecesUnlocked, 'completedLevels:', completedLevels);
+
+            // CV parçaları açıldıysa tam CV'yi göster (5 level gerekli)
+            if (cvPiecesUnlocked >= 5) {
+                console.log('Tam CV gösteriliyor...');
                 showFullCVModal();
             } else {
-                // Henüz tamamlanmamışsa uyarı göster
-                alert(`Henüz tüm level'lar tamamlanmadı! (${completedLevels.length}/5)`);
+                console.log('Yeterli level tamamlanmadı, hiçbir şey yapılmıyor...');
+                // Hiçbir feedback verme
             }
         }
     };
@@ -517,7 +554,7 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
     useEffect(() => {
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [completedLevels, showFullCV, showLevelCV]);
+    }, [completedLevels, showFullCV, showLevelCV, showJobApplication]);
 
     return (
         <div style={{
@@ -584,7 +621,7 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
                     </div>
                     <div style={{ marginBottom: '15px' }}>
                         <p style={{ marginBottom: '8px' }}><strong>Tam CV:</strong></p>
-                        <p style={{ marginBottom: '5px' }}>C: Tam CV (5/5'te)</p>
+                        <p style={{ marginBottom: '5px' }}>C: Tam CV</p>
                         <p style={{ marginBottom: '5px' }}>ESC: Kapat</p>
                     </div>
                     <div style={{
@@ -592,60 +629,149 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
                         padding: '10px',
                         backgroundColor: 'rgba(76, 175, 80, 0.2)',
                         borderRadius: '8px',
-                        border: '1px solid #4CAF50'
+                        border: '1px solid #4CAF50',
+                        marginBottom: '10px'
                     }}>
                         <p style={{ color: '#4CAF50', fontWeight: 'bold', margin: 0 }}>
                             Tamamlanan Level'lar: {completedLevels.length}/5
                         </p>
                     </div>
+
                 </div>
 
                 {/* Level İlerlemesi */}
                 <div style={{
-                    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-                    color: 'white',
-                    padding: '20px',
-                    borderRadius: '15px',
-                    border: '2px solid rgba(255, 255, 255, 0.2)',
-                    flex: '1'
+                    background: 'rgba(255, 255, 255, 0.95)',
+                    padding: '15px',
+                    borderRadius: '10px',
+                    marginBottom: '15px',
+                    border: '2px solid #ddd'
                 }}>
-                    <h3 style={{ marginBottom: '15px', color: '#ff6b6b', textAlign: 'center' }}>📊 Level İlerlemesi</h3>
-                    {cvSections.map((section, index) => (
-                        <div key={index} style={{
+                    <h3 style={{ margin: '0 0 10px 0', color: '#333', fontSize: '16px' }}>
+                        📊 Level İlerlemesi
+                    </h3>
+                    <div style={{ fontSize: '12px', lineHeight: '1.4' }}>
+                        <div style={{
                             display: 'flex',
                             alignItems: 'center',
-                            marginBottom: '12px',
-                            padding: '10px',
-                            borderRadius: '8px',
-                            backgroundColor: completedLevels.includes(index)
-                                ? 'rgba(76, 175, 80, 0.3)'
-                                : 'rgba(255, 255, 255, 0.1)',
-                            border: completedLevels.includes(index) ? '1px solid #4CAF50' : '1px solid rgba(255, 255, 255, 0.2)'
+                            marginBottom: '5px',
+                            opacity: cvPiecesUnlocked >= 1 ? 1 : 0.5
                         }}>
-                            <div style={{
-                                width: '35px',
-                                height: '35px',
+                            <span style={{
+                                width: '20px',
+                                height: '20px',
                                 borderRadius: '50%',
-                                backgroundColor: completedLevels.includes(index) ? '#4CAF50' : '#666',
-                                display: 'flex',
+                                background: cvPiecesUnlocked >= 1 ? '#667eea' : '#ccc',
+                                display: 'inline-flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                marginRight: '15px',
-                                fontSize: '16px',
-                                fontWeight: 'bold',
-                                border: '2px solid rgba(255, 255, 255, 0.3)'
+                                fontSize: '10px',
+                                color: 'white',
+                                marginRight: '8px'
                             }}>
-                                {completedLevels.includes(index) ? '✓' : index + 1}
-                            </div>
-                            <span style={{
-                                color: completedLevels.includes(index) ? '#4CAF50' : '#ccc',
-                                fontWeight: completedLevels.includes(index) ? 'bold' : 'normal',
-                                fontSize: '14px'
-                            }}>
-                                {section}
+                                {cvPiecesUnlocked >= 1 ? '✓' : '1'}
+                            </span>
+                            <span style={{ color: '#333' }}>
+                                Contact Bilgileri
                             </span>
                         </div>
-                    ))}
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            marginBottom: '5px',
+                            opacity: cvPiecesUnlocked >= 2 ? 1 : 0.5
+                        }}>
+                            <span style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                background: cvPiecesUnlocked >= 2 ? '#4CAF50' : '#ccc',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '10px',
+                                color: 'white',
+                                marginRight: '8px'
+                            }}>
+                                {cvPiecesUnlocked >= 2 ? '✓' : '2'}
+                            </span>
+                            <span style={{ color: '#333' }}>
+                                Eğitim & Deneyim
+                            </span>
+                        </div>
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            marginBottom: '5px',
+                            opacity: cvPiecesUnlocked >= 3 ? 1 : 0.5
+                        }}>
+                            <span style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                background: cvPiecesUnlocked >= 3 ? '#FF9800' : '#ccc',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '10px',
+                                color: 'white',
+                                marginRight: '8px'
+                            }}>
+                                {cvPiecesUnlocked >= 3 ? '✓' : '3'}
+                            </span>
+                            <span style={{ color: '#333' }}>
+                                Yetenekler & Projeler
+                            </span>
+                        </div>
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            marginBottom: '5px',
+                            opacity: cvPiecesUnlocked >= 4 ? 1 : 0.5
+                        }}>
+                            <span style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                background: cvPiecesUnlocked >= 4 ? '#9C27B0' : '#ccc',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '10px',
+                                color: 'white',
+                                marginRight: '8px'
+                            }}>
+                                {cvPiecesUnlocked >= 4 ? '✓' : '4'}
+                            </span>
+                            <span style={{ color: '#333' }}>
+                                Sertifikalar & Diller
+                            </span>
+                        </div>
+                        <div style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            marginBottom: '5px',
+                            opacity: cvPiecesUnlocked >= 5 ? 1 : 0.5
+                        }}>
+                            <span style={{
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '50%',
+                                background: cvPiecesUnlocked >= 5 ? '#2196F3' : '#ccc',
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '10px',
+                                color: 'white',
+                                marginRight: '8px'
+                            }}>
+                                {cvPiecesUnlocked >= 5 ? '✓' : '5'}
+                            </span>
+                            <span style={{ color: '#333' }}>
+                                Etkinlikler & Tam CV
+                            </span>
+                        </div>
+                    </div>
                 </div>
 
                 {/* Tam Ekran Butonu */}
@@ -749,6 +875,195 @@ const HTML5MarioGame = ({ cvData, onGameComplete }) => {
                         boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3)'
                     }}>
                         {getFullCVContent()}
+                    </div>
+                </div>
+            )}
+
+            {/* İş Başvurusu Modal */}
+            {showJobApplication && (
+                <div style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    width: '100vw',
+                    height: '100vh',
+                    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    zIndex: 1000
+                }}>
+                    <div style={{
+                        background: 'white',
+                        padding: '40px',
+                        borderRadius: '20px',
+                        maxWidth: '600px',
+                        textAlign: 'center',
+                        border: '3px solid #667eea',
+                        boxShadow: '0 20px 40px rgba(0, 0, 0, 0.3)'
+                    }}>
+                        {!marioReaction ? (
+                            <>
+                                <div style={{
+                                    fontSize: '80px',
+                                    marginBottom: '20px',
+                                    animation: 'bounce 1s infinite'
+                                }}>
+                                    🎮
+                                </div>
+                                <h2 style={{
+                                    marginBottom: '20px',
+                                    color: '#667eea',
+                                    fontSize: '28px'
+                                }}>
+                                    BENİ İŞE ALIR MISINIZ?
+                                </h2>
+                                <div style={{
+                                    fontSize: '60px',
+                                    marginBottom: '30px',
+                                    animation: 'pulse 2s infinite'
+                                }}>
+                                    😢
+                                </div>
+                                <p style={{
+                                    marginBottom: '30px',
+                                    fontSize: '18px',
+                                    color: '#666',
+                                    lineHeight: '1.6'
+                                }}>
+                                    Mario CV'sini tamamladı ve şimdi iş arıyor!<br />
+                                    Onu işe almak ister misiniz?
+                                </p>
+                                <div style={{
+                                    display: 'flex',
+                                    gap: '20px',
+                                    justifyContent: 'center'
+                                }}>
+                                    <button
+                                        onClick={() => handleJobApplicationResponse(true)}
+                                        style={{
+                                            background: 'linear-gradient(45deg, #4CAF50, #45a049)',
+                                            color: 'white',
+                                            border: 'none',
+                                            padding: '15px 30px',
+                                            borderRadius: '10px',
+                                            fontSize: '18px',
+                                            cursor: 'pointer',
+                                            fontWeight: 'bold',
+                                            boxShadow: '0 4px 8px rgba(76, 175, 80, 0.3)',
+                                            transition: 'all 0.3s ease'
+                                        }}
+                                        onMouseOver={(e) => {
+                                            e.target.style.transform = 'scale(1.05)';
+                                            e.target.style.boxShadow = '0 6px 12px rgba(76, 175, 80, 0.4)';
+                                        }}
+                                        onMouseOut={(e) => {
+                                            e.target.style.transform = 'scale(1)';
+                                            e.target.style.boxShadow = '0 4px 8px rgba(76, 175, 80, 0.3)';
+                                        }}
+                                    >
+                                        ✅ EVET!
+                                    </button>
+                                    <button
+                                        onClick={() => handleJobApplicationResponse(false)}
+                                        style={{
+                                            background: 'linear-gradient(45deg, #f44336, #d32f2f)',
+                                            color: 'white',
+                                            border: 'none',
+                                            padding: '15px 30px',
+                                            borderRadius: '10px',
+                                            fontSize: '18px',
+                                            cursor: 'pointer',
+                                            fontWeight: 'bold',
+                                            boxShadow: '0 4px 8px rgba(244, 67, 54, 0.3)',
+                                            transition: 'all 0.3s ease'
+                                        }}
+                                        onMouseOver={(e) => {
+                                            e.target.style.transform = 'scale(1.05)';
+                                            e.target.style.boxShadow = '0 6px 12px rgba(244, 67, 54, 0.4)';
+                                        }}
+                                        onMouseOut={(e) => {
+                                            e.target.style.transform = 'scale(1)';
+                                            e.target.style.boxShadow = '0 4px 8px rgba(244, 67, 54, 0.3)';
+                                        }}
+                                    >
+                                        ❌ HAYIR
+                                    </button>
+                                </div>
+                                <p style={{
+                                    marginTop: '20px',
+                                    color: '#999',
+                                    fontSize: '14px'
+                                }}>
+                                    ESC tuşu ile oyuna dönebilirsiniz
+                                </p>
+                            </>
+                        ) : (
+                            <div style={{
+                                animation: marioReaction === 'happy' ? 'jump 0.5s ease-in-out' : 'shake 0.5s ease-in-out'
+                            }}>
+                                <div style={{
+                                    fontSize: '100px',
+                                    marginBottom: '20px'
+                                }}>
+                                    {marioReaction === 'happy' ? '🎉' : '😭'}
+                                </div>
+                                <h2 style={{
+                                    marginBottom: '20px',
+                                    color: marioReaction === 'happy' ? '#4CAF50' : '#f44336',
+                                    fontSize: '24px'
+                                }}>
+                                    {marioReaction === 'happy' ? 'Mario Zıplıyor!' : 'Mario Ağlıyor!'}
+                                </h2>
+                                <p style={{
+                                    marginBottom: '20px',
+                                    fontSize: '18px',
+                                    color: '#666'
+                                }}>
+                                    {marioReaction === 'happy'
+                                        ? '🎮 Mario çok mutlu! İşe alındı ve zıplıyor!'
+                                        : '💔 Mario çok üzgün! Yerlere yatıp ağlıyor...'
+                                    }
+                                </p>
+
+                                {/* Mario Sprite Animasyonu */}
+                                <div style={{
+                                    display: 'flex',
+                                    justifyContent: 'center',
+                                    alignItems: 'center',
+                                    marginBottom: '20px',
+                                    height: '120px'
+                                }}>
+                                    {marioAnimation === 'jumping' ? (
+                                        <div style={{
+                                            width: '80px',
+                                            height: '80px',
+                                            backgroundImage: 'url(/mariohtml5/images/mariosheet.png)',
+                                            backgroundSize: 'auto 80px',
+                                            animation: 'marioJump 0.8s infinite',
+                                            imageRendering: 'pixelated'
+                                        }} />
+                                    ) : marioAnimation === 'crying' ? (
+                                        <div style={{
+                                            width: '80px',
+                                            height: '80px',
+                                            backgroundImage: 'url(/mariohtml5/images/mariosheet.png)',
+                                            backgroundSize: 'auto 80px',
+                                            backgroundPosition: '0 -80px',
+                                            animation: 'marioCry 1s infinite',
+                                            imageRendering: 'pixelated'
+                                        }} />
+                                    ) : (
+                                        <div style={{
+                                            fontSize: '60px',
+                                            animation: marioReaction === 'happy' ? 'bounce 1s infinite' : 'shake 0.5s infinite'
+                                        }}>
+                                            {marioReaction === 'happy' ? '🦘' : '😢'}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
                     </div>
                 </div>
             )}

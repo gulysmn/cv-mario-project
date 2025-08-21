@@ -1,93 +1,46 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import HTML5MarioGame from "./games/HTML5MarioGame";
+import { getRealCvData } from "./utils/cvParser";
 import "./App.css";
 
 export default function App() {
-    const [personalInfo, setPersonalInfo] = useState({
-        firstName: "",
-        lastName: "",
-        email: "",
-        phone: "",
-        address: "",
-    });
-
-    const [education, setEducation] = useState([{ degree: "", school: "", year: "" }]);
-    const [experience, setExperience] = useState([{ position: "", company: "", duration: "", description: "" }]);
-    const [skills, setSkills] = useState([{ name: "", level: "" }]);
-    const [projects, setProjects] = useState([{ name: "", description: "", technologies: "" }]);
-    const [certifications, setCertifications] = useState([{ name: "", year: "" }]);
-
+    const [cvData, setCvData] = useState(null);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState(null);
     const [gameStarted, setGameStarted] = useState(false);
 
-    const handleChange = (e, section, index = null, field = null) => {
-        if (section === "personal") {
-            setPersonalInfo({ ...personalInfo, [e.target.name]: e.target.value });
-        } else if (section === "education") {
-            const newEducation = [...education];
-            newEducation[index][field] = e.target.value;
-            setEducation(newEducation);
-        } else if (section === "experience") {
-            const newExp = [...experience];
-            newExp[index][field] = e.target.value;
-            setExperience(newExp);
-        } else if (section === "skills") {
-            const newSkills = [...skills];
-            newSkills[index][field] = e.target.value;
-            setSkills(newSkills);
-        } else if (section === "projects") {
-            const newProjects = [...projects];
-            newProjects[index][field] = e.target.value;
-            setProjects(newProjects);
-        } else if (section === "certifications") {
-            const newCert = [...certifications];
-            newCert[index][field] = e.target.value;
-            setCertifications(newCert);
-        }
-    };
+    const loadCvData = async () => {
+        setLoading(true);
+        setError(null);
 
-    const addField = (section) => {
-        if (section === "education") setEducation([...education, { degree: "", school: "", year: "" }]);
-        if (section === "experience") setExperience([...experience, { position: "", company: "", duration: "", description: "" }]);
-        if (section === "skills") setSkills([...skills, { name: "", level: "" }]);
-        if (section === "projects") setProjects([...projects, { name: "", description: "", technologies: "" }]);
-        if (section === "certifications") setCertifications([...certifications, { name: "", year: "" }]);
-    };
+        try {
+            // Simüle edilmiş yükleme süresi
+            await new Promise(resolve => setTimeout(resolve, 2000));
 
-    const removeField = (section, index) => {
-        if (section === "education" && education.length > 1) {
-            setEducation(education.filter((_, i) => i !== index));
-        } else if (section === "experience" && experience.length > 1) {
-            setExperience(experience.filter((_, i) => i !== index));
-        } else if (section === "skills" && skills.length > 1) {
-            setSkills(skills.filter((_, i) => i !== index));
-        } else if (section === "projects" && projects.length > 1) {
-            setProjects(projects.filter((_, i) => i !== index));
-        } else if (section === "certifications" && certifications.length > 1) {
-            setCertifications(certifications.filter((_, i) => i !== index));
+            // Gerçek CV verilerini al
+            const realCvData = getRealCvData();
+            console.log('Yüklenen CV verisi:', realCvData);
+            setCvData(realCvData);
+            setLoading(false);
+        } catch (err) {
+            console.error('CV yükleme hatası:', err);
+            setError("CV yüklenirken hata oluştu. Lütfen sayfayı yenileyin.");
+            setLoading(false);
         }
     };
 
     const startGame = () => {
-        const hasPersonalInfo = personalInfo.firstName && personalInfo.lastName && personalInfo.email;
-        const hasEducation = education.length > 0 && education[0].degree && education[0].school;
-        const hasExperience = experience.length > 0 && experience[0].position && experience[0].company;
-        const hasSkills = skills.length > 0 && skills[0].name;
-
-        if (hasPersonalInfo && hasEducation && hasExperience && hasSkills) {
+        if (cvData) {
             setGameStarted(true);
         } else {
-            alert("Lütfen en az kişisel bilgiler, bir eğitim, bir iş deneyimi ve bir yetenek girin!");
+            alert("Önce CV'yi yükleyin!");
         }
     };
 
-    const cvData = {
-        personalInfo,
-        education,
-        experience,
-        skills,
-        projects,
-        certifications
-    };
+    useEffect(() => {
+        // Sayfa yüklendiğinde otomatik olarak CV'yi yükle
+        loadCvData();
+    }, []);
 
     if (gameStarted) {
         return (
@@ -109,274 +62,428 @@ export default function App() {
 
     return (
         <div className="app-container">
-            <h1 className="title">🎮 CV Mario Oyunu Oluşturucu 🎮</h1>
-            <p className="subtitle">CV bilgilerini gir ve Mario oyununda level'ları tamamlayarak CV'ni keşfet!</p>
+            <h1 className="title">🎮 CV Mario Oyunu 🎮</h1>
+            <p className="subtitle">CV'niz otomatik olarak yükleniyor ve Mario oyununda keşfedilecek!</p>
 
-            {/* Form Alanları */}
-            <section>
-                <h2>👤 Kişisel Bilgiler</h2>
-                <div className="form-grid">
-                    <input
-                        name="firstName"
-                        value={personalInfo.firstName}
-                        onChange={(e) => handleChange(e, "personal")}
-                        placeholder="Ad"
-                        required
-                    />
-                    <input
-                        name="lastName"
-                        value={personalInfo.lastName}
-                        onChange={(e) => handleChange(e, "personal")}
-                        placeholder="Soyad"
-                        required
-                    />
-                    <input
-                        name="email"
-                        value={personalInfo.email}
-                        onChange={(e) => handleChange(e, "personal")}
-                        placeholder="E-mail"
-                        type="email"
-                        required
-                    />
-                    <input
-                        name="phone"
-                        value={personalInfo.phone}
-                        onChange={(e) => handleChange(e, "personal")}
-                        placeholder="Telefon"
-                    />
-                    <input
-                        name="address"
-                        value={personalInfo.address}
-                        onChange={(e) => handleChange(e, "personal")}
-                        placeholder="Adres"
-                    />
-                </div>
-            </section>
-
-            <section>
-                <h2>🎓 Eğitim Bilgileri</h2>
-                {education.map((edu, i) => (
-                    <div key={i} className="form-grid-edu">
-                        <input
-                            value={edu.degree}
-                            onChange={(e) => handleChange(e, "education", i, "degree")}
-                            placeholder="Derece/Bölüm"
-                            required={i === 0}
-                        />
-                        <input
-                            value={edu.school}
-                            onChange={(e) => handleChange(e, "education", i, "school")}
-                            placeholder="Okul/Üniversite"
-                            required={i === 0}
-                        />
-                        <input
-                            value={edu.year}
-                            onChange={(e) => handleChange(e, "education", i, "year")}
-                            placeholder="Yıl"
-                        />
-                        {education.length > 1 && (
-                            <button
-                                onClick={() => removeField("education", i)}
-                                className="btn-remove"
-                            >
-                                ❌
-                            </button>
-                        )}
-                    </div>
-                ))}
-                <button onClick={() => addField("education")} className="btn-add">+ Eğitim Ekle</button>
-            </section>
-
-            <section>
-                <h2>💼 İş Deneyimi</h2>
-                {experience.map((exp, i) => (
-                    <div key={i} className="form-grid-exp">
-                        <input
-                            value={exp.position}
-                            onChange={(e) => handleChange(e, "experience", i, "position")}
-                            placeholder="Pozisyon"
-                            required={i === 0}
-                        />
-                        <input
-                            value={exp.company}
-                            onChange={(e) => handleChange(e, "experience", i, "company")}
-                            placeholder="Şirket"
-                            required={i === 0}
-                        />
-                        <input
-                            value={exp.duration}
-                            onChange={(e) => handleChange(e, "experience", i, "duration")}
-                            placeholder="Süre (örn: 2020-2023)"
-                        />
-                        <textarea
-                            value={exp.description}
-                            onChange={(e) => handleChange(e, "experience", i, "description")}
-                            placeholder="Açıklama"
-                            rows="3"
-                        />
-                        {experience.length > 1 && (
-                            <button
-                                onClick={() => removeField("experience", i)}
-                                className="btn-remove"
-                            >
-                                ❌
-                            </button>
-                        )}
-                    </div>
-                ))}
-                <button onClick={() => addField("experience")} className="btn-add">+ Deneyim Ekle</button>
-            </section>
-
-            <section>
-                <h2>⚡ Yetenekler</h2>
-                {skills.map((skill, i) => (
-                    <div key={i} className="form-grid-skill">
-                        <input
-                            value={skill.name}
-                            onChange={(e) => handleChange(e, "skills", i, "name")}
-                            placeholder="Yetenek (örn: JavaScript)"
-                            required={i === 0}
-                        />
-                        <select
-                            value={skill.level}
-                            onChange={(e) => handleChange(e, "skills", i, "level")}
-                            className="skill-level"
-                        >
-                            <option value="">Seviye Seç</option>
-                            <option value="Başlangıç">Başlangıç</option>
-                            <option value="Orta">Orta</option>
-                            <option value="İleri">İleri</option>
-                            <option value="Uzman">Uzman</option>
-                        </select>
-                        {skills.length > 1 && (
-                            <button
-                                onClick={() => removeField("skills", i)}
-                                className="btn-remove"
-                            >
-                                ❌
-                            </button>
-                        )}
-                    </div>
-                ))}
-                <button onClick={() => addField("skills")} className="btn-add">+ Yetenek Ekle</button>
-            </section>
-
-            <section>
-                <h2>🚀 Projeler</h2>
-                {projects.map((project, i) => (
-                    <div key={i} className="form-grid-project">
-                        <input
-                            value={project.name}
-                            onChange={(e) => handleChange(e, "projects", i, "name")}
-                            placeholder="Proje Adı"
-                        />
-                        <textarea
-                            value={project.description}
-                            onChange={(e) => handleChange(e, "projects", i, "description")}
-                            placeholder="Proje Açıklaması"
-                            rows="3"
-                        />
-                        <input
-                            value={project.technologies}
-                            onChange={(e) => handleChange(e, "projects", i, "technologies")}
-                            placeholder="Kullanılan Teknolojiler"
-                        />
-                        {projects.length > 1 && (
-                            <button
-                                onClick={() => removeField("projects", i)}
-                                className="btn-remove"
-                            >
-                                ❌
-                            </button>
-                        )}
-                    </div>
-                ))}
-                <button onClick={() => addField("projects")} className="btn-add">+ Proje Ekle</button>
-            </section>
-
-            <section>
-                <h2>🏆 Sertifikalar</h2>
-                {certifications.map((cert, i) => (
-                    <div key={i} className="form-grid-cert">
-                        <input
-                            value={cert.name}
-                            onChange={(e) => handleChange(e, "certifications", i, "name")}
-                            placeholder="Sertifika Adı"
-                        />
-                        <input
-                            value={cert.year}
-                            onChange={(e) => handleChange(e, "certifications", i, "year")}
-                            placeholder="Yıl"
-                        />
-                        {certifications.length > 1 && (
-                            <button
-                                onClick={() => removeField("certifications", i)}
-                                className="btn-remove"
-                            >
-                                ❌
-                            </button>
-                        )}
-                    </div>
-                ))}
-                <button onClick={() => addField("certifications")} className="btn-add">+ Sertifika Ekle</button>
-            </section>
-
-            {/* Oyun Başlatma */}
-            <div className="preview-section">
+            {loading && (
                 <div style={{
-                    background: 'linear-gradient(45deg, #667eea, #764ba2)',
-                    color: 'white',
-                    padding: '30px',
-                    borderRadius: '15px',
                     textAlign: 'center',
-                    marginBottom: '20px'
+                    padding: '50px',
+                    background: 'white',
+                    borderRadius: '15px',
+                    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.1)',
+                    margin: '20px 0'
                 }}>
-                    <h3 style={{ marginBottom: '15px', fontSize: '1.5rem' }}>🎮 Mario Oyunu Hakkında</h3>
-                    <p style={{ fontSize: '16px', marginBottom: '15px' }}>
-                        CV bilgilerini girdikten sonra "Süper Mario CV Oyununu Başlat" butonuna tıklayın!
+                    <div style={{
+                        fontSize: '60px',
+                        marginBottom: '20px',
+                        animation: 'bounce 1s infinite'
+                    }}>
+                        📄
+                    </div>
+                    <h2 style={{ color: '#667eea', marginBottom: '20px' }}>
+                        CV Yükleniyor...
+                    </h2>
+                    <p style={{ color: '#666', fontSize: '16px' }}>
+                        CV bilgileriniz hazırlanıyor...
                     </p>
                     <div style={{
-                        display: 'grid',
-                        gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-                        gap: '10px',
-                        marginTop: '20px'
+                        width: '200px',
+                        height: '4px',
+                        background: '#e1e5e9',
+                        borderRadius: '2px',
+                        margin: '20px auto',
+                        overflow: 'hidden'
                     }}>
-                        <div><strong>Level 1:</strong> Kişisel Bilgiler</div>
-                        <div><strong>Level 2:</strong> Eğitim</div>
-                        <div><strong>Level 3:</strong> Deneyim</div>
-                        <div><strong>Level 4:</strong> Yetenekler</div>
-                        <div><strong>Level 5:</strong> Projeler & Sertifikalar</div>
+                        <div style={{
+                            width: '60%',
+                            height: '100%',
+                            background: 'linear-gradient(45deg, #667eea, #764ba2)',
+                            borderRadius: '2px',
+                            animation: 'loading 2s infinite'
+                        }} />
                     </div>
                 </div>
+            )}
 
-                <button
-                    style={{
-                        fontSize: '28px',
-                        padding: '25px 60px',
-                        background: 'linear-gradient(45deg, #ff6b6b, #ff8e53)',
-                        border: 'none',
-                        borderRadius: '25px',
-                        color: 'white',
-                        fontWeight: 'bold',
-                        cursor: 'pointer',
-                        boxShadow: '0 10px 30px rgba(255, 107, 107, 0.4)',
-                        transform: 'scale(1)',
-                        transition: 'all 0.3s ease',
-                        marginTop: '20px'
-                    }}
-                    onClick={startGame}
-                    onMouseOver={(e) => {
-                        e.target.style.transform = 'scale(1.05)';
-                        e.target.style.boxShadow = '0 15px 35px rgba(255, 107, 107, 0.6)';
-                    }}
-                    onMouseOut={(e) => {
-                        e.target.style.transform = 'scale(1)';
-                        e.target.style.boxShadow = '0 10px 30px rgba(255, 107, 107, 0.4)';
-                    }}
-                >
-                    🎮 SÜPER MARİO CV OYUNUNU BAŞLAT! 🎮
-                </button>
-            </div>
+            {error && (
+                <div style={{
+                    textAlign: 'center',
+                    padding: '30px',
+                    background: '#ffebee',
+                    borderRadius: '15px',
+                    border: '2px solid #f44336',
+                    margin: '20px 0'
+                }}>
+                    <div style={{ fontSize: '40px', marginBottom: '15px' }}>⚠️</div>
+                    <h3 style={{ color: '#d32f2f', marginBottom: '15px' }}>Hata!</h3>
+                    <p style={{ color: '#666', marginBottom: '20px' }}>{error}</p>
+                    <button
+                        onClick={loadCvData}
+                        style={{
+                            background: '#f44336',
+                            color: 'white',
+                            border: 'none',
+                            padding: '12px 24px',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            fontSize: '16px'
+                        }}
+                    >
+                        Tekrar Dene
+                    </button>
+                </div>
+            )}
+
+            {cvData && !loading && (
+                <div style={{
+                    background: 'white',
+                    padding: '30px',
+                    borderRadius: '15px',
+                    boxShadow: '0 8px 25px rgba(0, 0, 0, 0.1)',
+                    margin: '20px 0'
+                }}>
+                    <div style={{
+                        textAlign: 'center',
+                        marginBottom: '30px'
+                    }}>
+                        <div style={{
+                            fontSize: '80px',
+                            marginBottom: '20px',
+                            animation: 'pulse 2s infinite'
+                        }}>
+                            ✅
+                        </div>
+                        <h2 style={{ color: '#4CAF50', marginBottom: '15px' }}>
+                            CV Başarıyla Yüklendi!
+                        </h2>
+                        <p style={{ color: '#666', fontSize: '18px', marginBottom: '20px' }}>
+                            {cvData.personalInfo.firstName} {cvData.personalInfo.lastName}
+                        </p>
+                        <p style={{ color: '#999', fontSize: '14px' }}>
+                            CV bilgileri gizli - Mario oyununda level atlayınca açılacak!
+                        </p>
+                    </div>
+
+                    {/* Kırık Taş Parçaları - Gizli Bilgiler */}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                        gap: '20px',
+                        marginBottom: '30px'
+                    }}>
+                        {/* Contact - Kırık Parça */}
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(102, 126, 234, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #667eea',
+                            transform: 'rotate(-2deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #667eea, #764ba2)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                1
+                            </div>
+                            <h3 style={{ color: '#667eea', marginBottom: '10px' }}>👤 İletişim</h3>
+                            <p><strong>Ad:</strong> {cvData.personalInfo.firstName} {cvData.personalInfo.lastName}</p>
+                            <p><strong>Email:</strong> <span style={{ color: '#999', fontStyle: 'italic' }}>???</span></p>
+                            <p><strong>Telefon:</strong> <span style={{ color: '#999', fontStyle: 'italic' }}>???</span></p>
+                            <p><strong>Adres:</strong> <span style={{ color: '#999', fontStyle: 'italic' }}>???</span></p>
+                        </div>
+
+                        {/* Education - Kırık Parça */}
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(76, 175, 80, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #4CAF50',
+                            transform: 'rotate(1deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #4CAF50, #45a049)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                2
+                            </div>
+                            <h3 style={{ color: '#4CAF50', marginBottom: '10px' }}>🎓 Eğitim</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Eğitim bilgileri gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+
+                        {/* Experience - Kırık Parça */}
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(255, 152, 0, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #FF9800',
+                            transform: 'rotate(-1deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #FF9800, #F57C00)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                3
+                            </div>
+                            <h3 style={{ color: '#FF9800', marginBottom: '10px' }}>💼 Deneyim</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Deneyim bilgileri gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+
+                        {/* Skills - Kırık Parça */}
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(156, 39, 176, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #9C27B0',
+                            transform: 'rotate(2deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #9C27B0, #7B1FA2)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                4
+                            </div>
+                            <h3 style={{ color: '#9C27B0', marginBottom: '10px' }}>⚡ Yetenekler</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Yetenekler gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+                    </div>
+
+                    {/* İkinci satır - Projeler ve Sertifikalar */}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                        gap: '20px',
+                        marginBottom: '30px'
+                    }}>
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(33, 150, 243, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #2196F3',
+                            transform: 'rotate(-1deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #2196F3, #1976D2)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                5
+                            </div>
+                            <h3 style={{ color: '#2196F3', marginBottom: '10px' }}>🚀 Projeler</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Projeler gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(255, 193, 7, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #FFC107',
+                            transform: 'rotate(1deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #FFC107, #FFA000)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                6
+                            </div>
+                            <h3 style={{ color: '#FFC107', marginBottom: '10px' }}>🏆 Sertifikalar</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Sertifikalar gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+                    </div>
+
+                    {/* Üçüncü satır - Diller ve Etkinlikler */}
+                    <div style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                        gap: '20px',
+                        marginBottom: '30px'
+                    }}>
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(233, 30, 99, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #E91E63',
+                            transform: 'rotate(-1deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #E91E63, #C2185B)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                7
+                            </div>
+                            <h3 style={{ color: '#E91E63', marginBottom: '10px' }}>🌍 Diller</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Diller gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+
+                        <div style={{
+                            padding: '20px',
+                            background: 'rgba(0, 150, 136, 0.1)',
+                            borderRadius: '10px',
+                            border: '2px solid #009688',
+                            transform: 'rotate(1deg)',
+                            boxShadow: '5px 5px 15px rgba(0,0,0,0.2)',
+                            position: 'relative',
+                            overflow: 'hidden'
+                        }}>
+                            <div style={{
+                                position: 'absolute',
+                                top: '5px',
+                                right: '5px',
+                                width: '20px',
+                                height: '20px',
+                                background: 'linear-gradient(45deg, #009688, #00796B)',
+                                borderRadius: '50%',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                fontSize: '12px',
+                                color: 'white',
+                                fontWeight: 'bold'
+                            }}>
+                                8
+                            </div>
+                            <h3 style={{ color: '#009688', marginBottom: '10px' }}>🎪 Katıldığım Etkinlikler</h3>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Etkinlikler gizli...</p>
+                            <p style={{ color: '#999', fontStyle: 'italic' }}>Level atlayınca açılacak</p>
+                        </div>
+                    </div>
+
+                    <div style={{ textAlign: 'center' }}>
+                        <p style={{ color: '#666', fontSize: '14px', marginBottom: '20px' }}>
+                            🎮 Mario oyununda level atlayınca CV parçaları açılacak!
+                        </p>
+                        <button
+                            style={{
+                                fontSize: '28px',
+                                padding: '25px 60px',
+                                background: 'linear-gradient(45deg, #ff6b6b, #ff8e53)',
+                                border: 'none',
+                                borderRadius: '25px',
+                                color: 'white',
+                                fontWeight: 'bold',
+                                cursor: 'pointer',
+                                boxShadow: '0 10px 30px rgba(255, 107, 107, 0.4)',
+                                transform: 'scale(1)',
+                                transition: 'all 0.3s ease'
+                            }}
+                            onClick={startGame}
+                            onMouseOver={(e) => {
+                                e.target.style.transform = 'scale(1.05)';
+                                e.target.style.boxShadow = '0 15px 35px rgba(255, 107, 107, 0.6)';
+                            }}
+                            onMouseOut={(e) => {
+                                e.target.style.transform = 'scale(1)';
+                                e.target.style.boxShadow = '0 10px 30px rgba(255, 107, 107, 0.4)';
+                            }}
+                        >
+                            🎮 MARIO OYUNUNU BAŞLAT! 🎮
+                        </button>
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
